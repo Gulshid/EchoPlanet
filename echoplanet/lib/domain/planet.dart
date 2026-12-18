@@ -34,8 +34,17 @@ class Planet {
     water=fraction(Biome.ocean)*100;
   }
   void generate(){
-    final r=math.Random(seed);final a=r.nextDouble()*6,b=r.nextDouble()*6;
-    for(final t in tiles){final h=math.sin(t.lon*3+a)*math.cos(t.lat*4+b)+.45*math.sin(t.lon*7+t.lat*5);t.biome=h<-.25?Biome.ocean:h>.65?Biome.mountain:h>.05?Biome.forest:Biome.barren;}
+    final r=math.Random(seed);
+    final waves=List.generate(14, (i)=>(r.nextDouble()*2-1,r.nextDouble()*2-1,r.nextDouble()*2-1,r.nextDouble()*2*math.pi));
+    for(final t in tiles){
+      final x=math.cos(t.lat)*math.sin(t.lon), y=math.sin(t.lat), z=math.cos(t.lat)*math.cos(t.lon);
+      var h=0.0;
+      for(var i=0;i<waves.length;i++){
+        final w=waves[i], f=i<5?3.5:i<10?8.0:17.0;
+        h+=math.sin((x*w.$1+y*w.$2+z*w.$3)*f+w.$4)*(i < 5 ? 0.32 : (i < 10 ? 0.12 : 0.045));
+      }
+      t.biome=h<.04?Biome.ocean:h>.65?Biome.mountain:t.lat.abs()>1.0||h<.18?Biome.barren:Biome.forest;
+    }
     water=fraction(Biome.ocean)*100;log('Continents and oceans formed');
   }
   bool colonize(){final candidates=tiles.where((t)=>t.biome==Biome.forest||t.biome==Biome.barren).toList();if(candidates.isEmpty||habitability<25)return false;final t=candidates[math.Random(seed+year+population).nextInt(candidates.length)];t.biome=Biome.city;population+=100;log('A settlement was founded');return true;}
